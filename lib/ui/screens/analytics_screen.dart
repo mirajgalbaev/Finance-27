@@ -1,17 +1,14 @@
 import 'package:flutter/foundation.dart';
-import 'package:universal_html/html.dart' as html;
-import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
-import 'dart:io';
 import 'dart:typed_data';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:screenshot/screenshot.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:finance_27/core/export_helper.dart';
 
 import 'package:finance_27/providers/jar_provider.dart';
 import 'package:finance_27/providers/transaction_provider.dart';
@@ -118,47 +115,36 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
 
   Future<void> _exportScreenshot(Widget contentWidget) async {
     try {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.get(ref, 'export_started') ?? 'Analiz haz?rlan?yor, lutfen bekleyin...'), duration: Duration(seconds: 2)));
-      
-      final Uint8List? imageBytes = await _screenshotController.capture(
-          delay: const Duration(milliseconds: 500),
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppStrings.get(ref, 'export_started') ?? 'Analiz hazırlanıyor, lütfen bekleyin...'),
+            duration: const Duration(seconds: 2),
+          ),
         );
+      }
+
+      final Uint8List? imageBytes = await _screenshotController.capture(
+        delay: const Duration(milliseconds: 500),
+      );
       if (imageBytes == null) return;
 
-      String timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
-      String fileName = 'Analytics_$timestamp.png';
+      final timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
+      final fileName = 'Analytics_$timestamp.png';
 
-      if (kIsWeb) {
-          final blob = html.Blob([imageBytes]);
-          final url = html.Url.createObjectUrlFromBlob(blob);
-          final anchor = html.AnchorElement(href: url)
-            ..setAttribute("download", fileName)
-            ..click();
-          html.Url.revokeObjectUrl(url);
-          
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((AppStrings.get(ref, 'export_success_png') ?? 'Kay?t Basar?l?! PNG Dosyas? indirildi.')), duration: const Duration(seconds: 5), backgroundColor: Colors.green));
-          }
-      } else {
-          Directory dir;
-          if (defaultTargetPlatform == TargetPlatform.android) {
-              dir = Directory('/storage/emulated/0/Download');
-          } else {
-              dir = defaultTargetPlatform == TargetPlatform.windows ? (await getDownloadsDirectory() ?? await getApplicationDocumentsDirectory()) : await getTemporaryDirectory();
-          }
-          final filePath = '${dir.path}/$fileName';
-          final file = File(filePath);
-          await file.writeAsBytes(imageBytes);
-          if (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.macOS) { await Gal.putImage(filePath); } else { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Windows Indirilenler Klasorune Kaydedildi: $filePath'), duration: Duration(seconds: 5), backgroundColor: Colors.green)); }
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((AppStrings.get(ref, 'export_success_png') ?? 'Galeriye Kaydedildi!').replaceAll('{path}', filePath)), backgroundColor: Colors.green));
-          }
+      if (mounted) {
+        await exportPngBytes(
+          context: context,
+          ref: ref,
+          bytes: imageBytes,
+          fileName: fileName,
+        );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text((AppStrings.get(ref, 'export_failed') ?? 'Kay?t basar?s?z: {error}').replaceAll('{error}', e.toString())),
+            content: Text((AppStrings.get(ref, 'export_failed') ?? 'Kayıt başarısız: {error}').replaceAll('{error}', e.toString())),
             backgroundColor: Colors.red,
           ),
         );

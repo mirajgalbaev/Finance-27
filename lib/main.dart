@@ -90,7 +90,7 @@ class Finance27App extends ConsumerWidget {
     Intl.defaultLocale = materialLocale.toString();
 
     return MaterialApp(
-      title: 'Kundoluk 27',
+      title: 'Kundoluk 27 (v2)',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,

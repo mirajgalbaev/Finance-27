@@ -990,7 +990,7 @@ class DashboardScreen extends ConsumerWidget {
             actions: [
               IconButton(
                 icon: const Icon(Icons.restore, color: Colors.grey),
-                tooltip: 'Fabrika Ayarlarına Dön / Reset All',
+                tooltip: AppStrings.get(ref, 'reset_all_data'),
                 onPressed: () {
                    ref.read(jarProvider.notifier).reset();
                    Navigator.pop(context);
@@ -1409,15 +1409,15 @@ class _ProfileDrawer extends ConsumerWidget {
                 if (isDesktop) {
                   // image_cropper is not supported natively on desktop platforms yet
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                      content: Text('Kırpma özelliği masaüstü platformlarında desteklenmiyor, resim yükleniyor...'),
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text(AppStrings.get(ref, 'crop_not_supported_desktop')),
                     ));
                   }
                   final success = await ref.read(authProvider.notifier).updateProfileImage(xFile: pickedFile);
                   if (!success && context.mounted) {
                     final error = ref.read(authProvider).error;
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                      content: Text(error ?? 'Resim yüklenemedi. (Firebase Storage aktif mi?)'),
+                      content: Text(error ?? AppStrings.get(ref, 'image_upload_failed')),
                       backgroundColor: Colors.red,
                     ));
                   }
@@ -1432,13 +1432,13 @@ class _ProfileDrawer extends ConsumerWidget {
                     maxHeight: 400,
                     uiSettings: [
                       AndroidUiSettings(
-                          toolbarTitle: AppStrings.get(ref, 'crop_image') ?? 'Fotoğrafı Kırp',
+                          toolbarTitle: AppStrings.get(ref, 'crop_image'),
                           toolbarColor: Colors.deepOrange,
                           toolbarWidgetColor: Colors.white,
                           initAspectRatio: CropAspectRatioPreset.square,
                           lockAspectRatio: true),
                       IOSUiSettings(
-                        title: 'Fotoğrafı Kırp',
+                        title: AppStrings.get(ref, 'crop_image'),
                         aspectRatioLockEnabled: true,
                         resetAspectRatioEnabled: false,
                         aspectRatioPickerButtonHidden: true,
@@ -1462,7 +1462,7 @@ class _ProfileDrawer extends ConsumerWidget {
                     if (!success && context.mounted) {
                         final error = ref.read(authProvider).error;
                         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                          content: Text(error ?? 'Resim yüklenemedi.'),
+                          content: Text(error ?? AppStrings.get(ref, 'image_upload_failed')),
                           backgroundColor: Colors.red,
                         ));
                     }
@@ -1498,7 +1498,7 @@ class _ProfileDrawer extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                user?.name ?? 'Kullanıcı',
+                user?.name ?? AppStrings.get(ref, 'default_user'),
                 style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
               const SizedBox(width: 8),
@@ -1508,17 +1508,17 @@ class _ProfileDrawer extends ConsumerWidget {
                   showDialog(
                     context: context,
                     builder: (context) => AlertDialog(
-                      title: const Text('İsmi Düzenle'),
+                      title: Text(AppStrings.get(ref, 'edit_name')),
                       content: TextFormField(
                         autofocus: true,
-                        decoration: const InputDecoration(labelText: 'Yeni İsim'),
+                        decoration: InputDecoration(labelText: AppStrings.get(ref, 'new_name')),
                         onChanged: (val) => newName = val,
                         initialValue: newName,
                       ),
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.pop(context),
-                          child: const Text('İptal'),
+                          child: Text(AppStrings.get(ref, 'cancel')),
                         ),
                         ElevatedButton(
                           onPressed: () {
@@ -1527,7 +1527,7 @@ class _ProfileDrawer extends ConsumerWidget {
                             }
                             Navigator.pop(context);
                           },
-                          child: const Text('Kaydet'),
+                          child: Text(AppStrings.get(ref, 'save')),
                         ),
                       ],
                     ),

@@ -1,7 +1,4 @@
-import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
-import 'dart:io';
-import 'package:universal_html/html.dart' as html;
 import 'package:flutter/foundation.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -9,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finance_27/core/export_helper.dart';
 import 'package:finance_27/providers/task_provider.dart';
 import 'package:finance_27/providers/trade_provider.dart';
 import 'package:finance_27/ui/screens/daily_trade_journal_screen.dart';
@@ -23,7 +21,6 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
 import 'package:screenshot/screenshot.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:audioplayers/audioplayers.dart';
@@ -162,14 +159,14 @@ class _OverviewTabState extends ConsumerState<_OverviewTab> {
                             child: const Icon(Icons.edit, color: Colors.blueAccent, size: 24),
                           ),
                           const SizedBox(width: 16),
-                          Expanded(child: Text(AppStrings.get(ref, 'edit_task') ?? 'GГ¶revi DГјzenle', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold))),
+                          Expanded(child: Text(AppStrings.get(ref, 'edit_task'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold))),
                         ],
                       ),
                       const SizedBox(height: 24),
                       TextField(
                         controller: groupController,
                         decoration: InputDecoration(
-                          labelText: 'Grup AdД± (Opsiyonel)',
+                          labelText: AppStrings.get(ref, 'group_name_optional'),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                           filled: true,
                           fillColor: theme.cardColor,
@@ -181,7 +178,7 @@ class _OverviewTabState extends ConsumerState<_OverviewTab> {
                       TextField(
                         controller: controller,
                         decoration: InputDecoration(
-                          labelText: 'GГ¶rev AdД±',
+                          labelText: AppStrings.get(ref, 'task_name'),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                           filled: true,
                           fillColor: theme.cardColor,
@@ -484,51 +481,29 @@ class _OpenTradesPanelState extends ConsumerState<_OpenTradesPanel> {
         if (imageBytes == null) return;
 
         
-        String timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
-        String fileName = 'DailyTrades_${timestamp}.png';
-        
-        if (kIsWeb) {
-          final blob = html.Blob([imageBytes]);
-          final url = html.Url.createObjectUrlFromBlob(blob);
-          final anchor = html.AnchorElement(href: url)
-            ..setAttribute("download", fileName)
-            ..click();
-          html.Url.revokeObjectUrl(url);
-          
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((AppStrings.get(ref, 'export_success_png') ?? 'Kay?t Basar?l?! PNG Dosyas? indirildi.')), duration: const Duration(seconds: 5), backgroundColor: Colors.green));
-          }
-        } else {
-            Directory dir;
-            if (defaultTargetPlatform == TargetPlatform.android) {
-                dir = Directory('/storage/emulated/0/Download');
-            } else {
-                dir = await getApplicationDocumentsDirectory();
-            }
-            final filePath = '${dir.path}/$fileName';
-            final file = File(filePath);
-            await file.writeAsBytes(imageBytes);
-            if (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.macOS) { await Gal.putImage(filePath); } else { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Windows Indirilenler Klasorune Kaydedildi: $filePath'), duration: Duration(seconds: 5), backgroundColor: Colors.green)); }
-            if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.get(ref, 'export_success_png') ?? 'Galeriye Kaydedildi!')));
+        final String timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
+        final String fileName = 'DailyTrades_${timestamp}.png';
+        if (mounted) {
+          await exportPngBytes(context: context, ref: ref, bytes: imageBytes, fileName: fileName);
         }
 
     } catch (e) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((AppStrings.get(ref, 'export_failed') ?? 'Kay?t basar?s?z: {error}').replaceAll('{error}', e.toString())), backgroundColor: Colors.red));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((AppStrings.get(ref, 'export_failed') ?? 'Kayıt başarısız: {error}').replaceAll('{error}', e.toString())), backgroundColor: Colors.red));
     }
 }
 
   Widget _buildTpCell(TradeModel t) {
     if (t.market == 'Spot') {
       List<String> lines = [];
-      if (t.takeProfit != null) lines.add('в¬‡ ${AppStrings.get(ref, 'buy') ?? 'AlД±m'} 1: ${t.takeProfit}');
+      if (t.takeProfit != null) lines.add('⬇ ${AppStrings.get(ref, 'buy') ?? 'Alım'} 1: ${t.takeProfit}');
       if (t.buyTargets != null && t.buyTargets!.isNotEmpty) {
         for (int i = 0; i < t.buyTargets!.length; i++) {
-           lines.add('в¬‡ ${AppStrings.get(ref, 'buy') ?? 'AlД±m'} ${i+2}: ${t.buyTargets![i]}');
+           lines.add('⬇ ${AppStrings.get(ref, 'buy') ?? 'Alım'} ${i+2}: ${t.buyTargets![i]}');
         }
       }
       if (t.sellTargets != null && t.sellTargets!.isNotEmpty) {
         for (int i = 0; i < t.sellTargets!.length; i++) {
-           lines.add('в¬† ${AppStrings.get(ref, 'sell') ?? 'SatД±Еџ'} ${i+1}: ${t.sellTargets![i]}');
+           lines.add('⬆ ${AppStrings.get(ref, 'sell') ?? 'Satış'} ${i+1}: ${t.sellTargets![i]}');
         }
       }
       if (lines.isEmpty) return Text('-');
@@ -786,7 +761,10 @@ class _OpenTradesPanelState extends ConsumerState<_OpenTradesPanel> {
         if (activeExchanges.isEmpty)
           Padding(
             padding: const EdgeInsets.all(16.0),
-            child: Text('Aktif $_selectedTab iЕџlemi bulunmamaktadД±r.', style: const TextStyle(color: Colors.white30)),
+            child: Text(
+              AppStrings.get(ref, 'no_active_tab_trades').replaceAll('{tab}', _selectedTab),
+              style: const TextStyle(color: Colors.white30),
+            ),
           ),
 
         ...activeExchanges.map((exchange) {
@@ -1029,30 +1007,13 @@ class _PlannerSetupFullScreenState extends ConsumerState<PlannerSetupFullScreen>
         final Uint8List? imageBytes = await _captureOffScreenWidget(widgetToCapture);
         if (imageBytes == null) return;
         
-        String timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
-        String fileName = 'DailyPlan_${timestamp}.png';
-        
-        if (kIsWeb) {
-          final blob = html.Blob([imageBytes]);
-          final url = html.Url.createObjectUrlFromBlob(blob);
-          final anchor = html.AnchorElement(href: url)..setAttribute("download", fileName)..click();
-          html.Url.revokeObjectUrl(url);
-          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((AppStrings.get(ref, 'export_success_png') ?? 'Kay?t Basar?l?! PNG Dosyas? indirildi.')), duration: const Duration(seconds: 5), backgroundColor: Colors.green));
-        } else {
-            Directory dir;
-            if (defaultTargetPlatform == TargetPlatform.android) {
-                dir = Directory('/storage/emulated/0/Download');
-            } else {
-                dir = await getApplicationDocumentsDirectory();
-            }
-            final filePath = '${dir.path}/$fileName';
-            final file = File(filePath);
-            await file.writeAsBytes(imageBytes);
-            if (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.macOS) { await Gal.putImage(filePath); } else { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Windows Indirilenler Klasorune Kaydedildi: $filePath'), duration: Duration(seconds: 5), backgroundColor: Colors.green)); }
-            if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.get(ref, 'export_success_png') ?? 'Galeriye Kaydedildi!')));
+        final String timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
+        final String fileName = 'DailyPlan_${timestamp}.png';
+        if (mounted) {
+          await exportPngBytes(context: context, ref: ref, bytes: imageBytes, fileName: fileName);
         }
     } catch (e) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((AppStrings.get(ref, 'export_failed') ?? 'Kay?t basar?s?z: {error}').replaceAll('{error}', e.toString())), backgroundColor: Colors.red));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((AppStrings.get(ref, 'export_failed') ?? 'Kayıt başarısız: {error}').replaceAll('{error}', e.toString())), backgroundColor: Colors.red));
     }
   }
 
@@ -1075,7 +1036,7 @@ class _PlannerSetupFullScreenState extends ConsumerState<PlannerSetupFullScreen>
             child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 8, 
               alignment: WrapAlignment.spaceBetween,
               children: [
-                Text(AppStrings.get(ref, 'task_stats') ?? 'GÖREV İSTATİSTİKLERİ', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                Text(AppStrings.get(ref, 'task_stats'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
                 Text(DateFormat(_isDailyTab ? 'dd MMMM yyyy' : 'MMMM yyyy', locale).format(_isDailyTab ? _viewSelectedDate : _viewMonth), style: const TextStyle(color: Colors.white54, fontSize: 14)),
               ],
             ),
@@ -1088,11 +1049,11 @@ class _PlannerSetupFullScreenState extends ConsumerState<PlannerSetupFullScreen>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  _buildStatItem((AppStrings.get(ref, 'total_task') ?? 'Toplam Görev').replaceAll('\n', ' '), total.toString(), Colors.blueAccent),
+                  _buildStatItem(AppStrings.get(ref, 'total_task').replaceAll('\n', ' '), total.toString(), Colors.blueAccent),
                   const SizedBox(width: 16),
-                  _buildStatItem(AppStrings.get(ref, 'completed_task') ?? 'Tamamlanan', completedCount.toString(), Colors.greenAccent),
+                  _buildStatItem(AppStrings.get(ref, 'completed_task'), completedCount.toString(), Colors.greenAccent),
                   const SizedBox(width: 16),
-                  _buildStatItem(AppStrings.get(ref, 'pending_task') ?? 'Bekleyen', pendingCount.toString(), Colors.orangeAccent),
+                  _buildStatItem(AppStrings.get(ref, 'pending_task'), pendingCount.toString(), Colors.orangeAccent),
                 ],
               ),
             ),
@@ -1142,16 +1103,18 @@ class _PlannerSetupFullScreenState extends ConsumerState<PlannerSetupFullScreen>
   Future<void> _saveTemplate() async {
     final text = _titleController.text.trim();
     if (text.isEmpty) {
-       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Г–nce ana plan baЕџlД±ДџД±nД± yazД±n.')));
+       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.get(ref, 'enter_main_plan_first'))));
        return;
     }
     if (!_savedTemplates.contains(text)) {
       _savedTemplates.add(text);
       final prefs = await SharedPreferences.getInstance();
       await prefs.setStringList('planner_templates', _savedTemplates);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ећablon Kaydedildi!'), backgroundColor: Colors.green));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.get(ref, 'template_saved')), backgroundColor: Colors.green));
+      }
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Bu Еџablon zaten kayД±tlД±.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.get(ref, 'template_already_saved'))));
     }
   }
 
@@ -1161,11 +1124,11 @@ class _PlannerSetupFullScreenState extends ConsumerState<PlannerSetupFullScreen>
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           backgroundColor: Theme.of(context).cardColor,
-          title: Text(AppStrings.get(ref, 'saved_templates') ?? 'KayД±tlД± Ећablonlar', style: const TextStyle(color: Colors.white)),
+          title: Text(AppStrings.get(ref, 'saved_templates'), style: const TextStyle(color: Colors.white)),
           content: SizedBox(
             width: double.maxFinite,
             child: _savedTemplates.isEmpty 
-              ? const Text('KayД±tlД± Еџablon yok.', style: TextStyle(color: Colors.white54))
+              ? Text(AppStrings.get(ref, 'no_saved_templates'), style: const TextStyle(color: Colors.white54))
               : ListView.builder(
                   shrinkWrap: true,
                   itemCount: _savedTemplates.length,
@@ -1190,7 +1153,7 @@ class _PlannerSetupFullScreenState extends ConsumerState<PlannerSetupFullScreen>
                 )
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppStrings.get(ref, 'cancel') ?? 'Д°ptal', style: const TextStyle(color: Colors.grey)))
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppStrings.get(ref, 'cancel'), style: const TextStyle(color: Colors.grey)))
           ]
         )
       )
@@ -1200,7 +1163,7 @@ class _PlannerSetupFullScreenState extends ConsumerState<PlannerSetupFullScreen>
   void _savePlan() {
     final title = _titleController.text.trim();
     if (title.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('LГјtfen Ana Plan baЕџlД±ДџД± girin')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.get(ref, 'please_enter_title'))));
       return;
     }
 
@@ -1300,13 +1263,15 @@ class _PlannerSetupFullScreenState extends ConsumerState<PlannerSetupFullScreen>
 
     return Scaffold(
       backgroundColor: const Color(0xFF0F172A),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0F172A),
-        elevation: 0,
-        leading: IconButton(icon: const Icon(Icons.close, color: Colors.white), onPressed: () => Navigator.pop(context)),
-        title: Text(AppStrings.get(ref, 'planner_setup') ?? 'РќР°СЃС‚СЂРѕР№РєР° РїР»Р°РЅРёСЂРѕРІС‰РёРєР°', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
-        centerTitle: true,
-      ),
+      appBar: widget.isEmbeddedView
+          ? null
+          : AppBar(
+              backgroundColor: const Color(0xFF0F172A),
+              elevation: 0,
+              leading: IconButton(icon: const Icon(Icons.close, color: Colors.white), onPressed: () => Navigator.pop(context)),
+              title: Text(AppStrings.get(ref, 'planner_setup'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+              centerTitle: true,
+            ),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
@@ -1350,7 +1315,7 @@ class _PlannerSetupFullScreenState extends ConsumerState<PlannerSetupFullScreen>
                   children: [
                     const Icon(Icons.calendar_today, color: Colors.blueAccent, size: 20),
                     const SizedBox(width: 12),
-                    Expanded(child: Text(displayDates.isEmpty ? 'Tarih SeГ§in' : displayDates, style: const TextStyle(color: Colors.white, fontSize: 14))),
+                    Expanded(child: Text(displayDates.isEmpty ? AppStrings.get(ref, 'select_date') : displayDates, style: const TextStyle(color: Colors.white, fontSize: 14))),
                   ],
                 ),
               ),
@@ -1609,7 +1574,7 @@ class _PlannerSetupFullScreenState extends ConsumerState<PlannerSetupFullScreen>
   }
 
   void _showEditReminderDialog(BuildContext context, dynamic t) {
-     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('DГјzenleme geГ§ici olarak devre dД±ЕџД±.')));
+     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.get(ref, 'edit_temporarily_disabled'))));
   }
 
   Widget _buildActionButtons(List<ReminderModel> activeRems) {
@@ -2605,36 +2570,15 @@ class _DailyPlanTabState extends ConsumerState<_DailyPlanTab> {
         final Uint8List? imageBytes = await _captureOffScreenWidget(widgetToCapture);
         if (imageBytes == null) return;
 
-        String timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
-        String prefix = "MonthlyPlan";
-        String fileName = '${prefix}_${timestamp}.png';
+        final String timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
+        const String prefix = "MonthlyPlan";
+        final String fileName = '${prefix}_${timestamp}.png';
 
-        if (kIsWeb) {
-          final blob = html.Blob([imageBytes]);
-          final url = html.Url.createObjectUrlFromBlob(blob);
-          final anchor = html.AnchorElement(href: url)
-            ..setAttribute("download", fileName)
-            ..click();
-          html.Url.revokeObjectUrl(url);
-          
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((AppStrings.get(ref, 'export_success_png') ?? 'Kay?t Basar?l?! PNG Dosyas? indirildi.')), duration: const Duration(seconds: 5), backgroundColor: Colors.green));
-          }
-        } else {
-            Directory dir;
-            if (defaultTargetPlatform == TargetPlatform.android) {
-                dir = Directory('/storage/emulated/0/Download');
-            } else {
-                dir = await getApplicationDocumentsDirectory();
-            }
-            final filePath = '${dir.path}/$fileName';
-            final file = File(filePath);
-            await file.writeAsBytes(imageBytes);
-            if (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.macOS) { await Gal.putImage(filePath); } else { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Windows Indirilenler Klasorune Kaydedildi: $filePath'), duration: Duration(seconds: 5), backgroundColor: Colors.green)); }
-            if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.get(ref, 'export_success_png') ?? 'Galeriye Kaydedildi!')));
+        if (mounted) {
+          await exportPngBytes(context: context, ref: ref, bytes: imageBytes, fileName: fileName);
         }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((AppStrings.get(ref, 'export_failed') ?? 'Kay?t basar?s?z: {error}').replaceAll('{error}', e.toString())), backgroundColor: Colors.red));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((AppStrings.get(ref, 'export_failed') ?? 'Kayıt başarısız: {error}').replaceAll('{error}', e.toString())), backgroundColor: Colors.red));
     }
   }
 
@@ -2748,51 +2692,29 @@ class _FinancePlanTabInnerState extends ConsumerState<_FinancePlanTabInner> {
         if (imageBytes == null) return;
 
         
-        String timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
-        String fileName = '${exchange}_MonthlyJournal_${timestamp}.png';
-        
-        if (kIsWeb) {
-          final blob = html.Blob([imageBytes]);
-          final url = html.Url.createObjectUrlFromBlob(blob);
-          final anchor = html.AnchorElement(href: url)
-            ..setAttribute("download", fileName)
-            ..click();
-          html.Url.revokeObjectUrl(url);
-          
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((AppStrings.get(ref, 'export_success_png') ?? 'Kay?t Basar?l?! PNG Dosyas? indirildi.')), duration: const Duration(seconds: 5), backgroundColor: Colors.green));
-          }
-        } else {
-            Directory dir;
-            if (defaultTargetPlatform == TargetPlatform.android) {
-                dir = Directory('/storage/emulated/0/Download');
-            } else {
-                dir = await getApplicationDocumentsDirectory();
-            }
-            final filePath = '${dir.path}/$fileName';
-            final file = File(filePath);
-            await file.writeAsBytes(imageBytes);
-            if (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.macOS) { await Gal.putImage(filePath); } else { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Windows Indirilenler Klasorune Kaydedildi: $filePath'), duration: Duration(seconds: 5), backgroundColor: Colors.green)); }
-            if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.get(ref, 'export_success_png') ?? 'Galeriye Kaydedildi!')));
+        final String timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
+        final String fileName = '${exchange}_MonthlyJournal_${timestamp}.png';
+        if (mounted) {
+          await exportPngBytes(context: context, ref: ref, bytes: imageBytes, fileName: fileName);
         }
 
     } catch (e) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((AppStrings.get(ref, 'export_failed') ?? 'KayД±t baЕџarД±sД±z: {error}').replaceAll('{error}', e.toString())), backgroundColor: Colors.red));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((AppStrings.get(ref, 'export_failed') ?? 'Kayıt başarısız: {error}').replaceAll('{error}', e.toString())), backgroundColor: Colors.red));
     }
 }
 
   Widget _buildTpCell(TradeModel t) {
     if (t.market == 'Spot') {
       List<String> lines = [];
-      if (t.takeProfit != null) lines.add('в¬‡ ${AppStrings.get(ref, 'buy') ?? 'AlД±m'} 1: ${t.takeProfit}');
+      if (t.takeProfit != null) lines.add('⬇ ${AppStrings.get(ref, 'buy') ?? 'Alım'} 1: ${t.takeProfit}');
       if (t.buyTargets != null && t.buyTargets!.isNotEmpty) {
         for (int i = 0; i < t.buyTargets!.length; i++) {
-           lines.add('в¬‡ ${AppStrings.get(ref, 'buy') ?? 'AlД±m'} ${i+2}: ${t.buyTargets![i]}');
+           lines.add('⬇ ${AppStrings.get(ref, 'buy') ?? 'Alım'} ${i+2}: ${t.buyTargets![i]}');
         }
       }
       if (t.sellTargets != null && t.sellTargets!.isNotEmpty) {
         for (int i = 0; i < t.sellTargets!.length; i++) {
-           lines.add('в¬† ${AppStrings.get(ref, 'sell') ?? 'SatД±Еџ'} ${i+1}: ${t.sellTargets![i]}');
+           lines.add('⬆ ${AppStrings.get(ref, 'sell') ?? 'Satış'} ${i+1}: ${t.sellTargets![i]}');
         }
       }
       if (lines.isEmpty) return Text('-');

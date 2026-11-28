@@ -98,7 +98,13 @@ class MT5SymbolSelector extends ConsumerWidget {
             if (pairCtrl.text.isNotEmpty && !MT5MockSymbols.symbols.containsKey(pairCtrl.text)) {
               ref.read(customMt5SymbolProvider.notifier).addSymbol(pairCtrl.text);
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('${pairCtrl.text} Kaydedildi', style: const TextStyle(color: Colors.white)), backgroundColor: Colors.green),
+                SnackBar(
+                  content: Text(
+                    AppStrings.get(ref, 'symbol_saved').replaceAll('{symbol}', pairCtrl.text),
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  backgroundColor: Colors.green,
+                ),
               );
             }
           },

@@ -30,14 +30,9 @@ final disciplineProvider = Provider((ref) {
     (t.jarType == JarType.necessities || t.jarType == JarType.play)
   ).fold(0.0, (sum, t) => sum + t.amount);
 
-  // Mentor Logic
-  String message = 'mentor_on_track';
-  bool isWarning = false;
-
-  if (goal.remainingDays < 7 && goal.remainingAmount > 100) {
-    message = 'mentor_critical';
-    isWarning = true;
-  }
+  // Mentor Logic: always show normal motivational quote card
+  const String message = 'mentor_on_track';
+  const bool isWarning = false;
 
   return DisciplineState(
     mentorMessage: message,

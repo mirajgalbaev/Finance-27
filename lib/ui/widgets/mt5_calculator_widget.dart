@@ -221,7 +221,7 @@ class _MT5CalculatorWidgetState extends ConsumerState<MT5CalculatorWidget> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 16),
-        const Text('MT5 Professional Calculator', style: TextStyle(color: Colors.blueAccent, fontWeight: FontWeight.bold)),
+        Text(AppStrings.get(ref, 'mt5_pro_calculator'), style: const TextStyle(color: Colors.blueAccent, fontWeight: FontWeight.bold)),
         const SizedBox(height: 12),
         Wrap(
           spacing: 16,
@@ -319,7 +319,13 @@ class _MT5CalculatorWidgetState extends ConsumerState<MT5CalculatorWidget> {
                       if (_selectedSymbol.isNotEmpty && !MT5MockSymbols.symbols.containsKey(_selectedSymbol)) {
                         ref.read(customMt5SymbolProvider.notifier).addSymbol(_selectedSymbol);
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('\$_selectedSymbol Kaydedildi', style: const TextStyle(color: Colors.white)), backgroundColor: Colors.green),
+                          SnackBar(
+                            content: Text(
+                              AppStrings.get(ref, 'symbol_saved').replaceAll('{symbol}', _selectedSymbol),
+                              style: const TextStyle(color: Colors.white),
+                            ),
+                            backgroundColor: Colors.green,
+                          ),
                         );
                       }
                     },
@@ -396,7 +402,7 @@ class _MT5CalculatorWidgetState extends ConsumerState<MT5CalculatorWidget> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(ref.read(localeProvider) == 'tr' ? 'Gerekli Lot Hacmi:' : 'Required Lot Size:', style: const TextStyle(color: Colors.white70)),
+                      Text(AppStrings.get(ref, 'mt5_req_lot'), style: const TextStyle(color: Colors.white70)),
                       Text(_result!.finalLotSize.toStringAsFixed(2), style: const TextStyle(color: Colors.blueAccent, fontSize: 18, fontWeight: FontWeight.bold)),
                     ],
                   ),
@@ -404,7 +410,7 @@ class _MT5CalculatorWidgetState extends ConsumerState<MT5CalculatorWidget> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(ref.read(localeProvider) == 'tr' ? 'Maksimum Zarar (SL):' : 'Max Loss (SL):', style: const TextStyle(color: Colors.white70)),
+                      Text(AppStrings.get(ref, 'mt5_max_loss'), style: const TextStyle(color: Colors.white70)),
                       Text('-\$${_result!.actualRiskAmount.toStringAsFixed(2)}', style: const TextStyle(color: Colors.redAccent, fontSize: 16, fontWeight: FontWeight.bold)),
                     ],
                   ),
@@ -413,7 +419,7 @@ class _MT5CalculatorWidgetState extends ConsumerState<MT5CalculatorWidget> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(ref.read(localeProvider) == 'tr' ? 'Beklenen Kâr (TP):' : 'Potential Profit (TP):', style: const TextStyle(color: Colors.white70)),
+                        Text(AppStrings.get(ref, 'mt5_potential_profit'), style: const TextStyle(color: Colors.white70)),
                         Text('+\$${_result!.potentialProfit!.toStringAsFixed(2)}', style: const TextStyle(color: Colors.greenAccent, fontSize: 16, fontWeight: FontWeight.bold)),
                       ],
                     ),

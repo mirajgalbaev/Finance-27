@@ -1,13 +1,11 @@
 import 'package:flutter/rendering.dart';
-import 'package:universal_html/html.dart' as html;
 import 'package:flutter/foundation.dart';
-import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
-import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'dart:ui' as ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finance_27/core/export_helper.dart';
 import 'package:finance_27/models/trade_model.dart';
 import 'package:finance_27/ui/widgets/mt5_symbol_selector.dart';
 import 'package:finance_27/core/mt5/mt5_symbols.dart';
@@ -19,7 +17,6 @@ import 'package:finance_27/core/localization_provider.dart';
 import 'package:intl/intl.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:screenshot/screenshot.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -37,15 +34,15 @@ class _DailyTradeJournalScreenState extends ConsumerState<DailyTradeJournalScree
   Widget _buildTpCell(TradeModel t) {
     if (t.market == 'Spot') {
       List<String> lines = [];
-      if (t.takeProfit != null) lines.add('⬇ Alım 1: ${t.takeProfit}');
+      if (t.takeProfit != null) lines.add('⬇ ${AppStrings.get(ref, 'buy')} 1: ${t.takeProfit}');
       if (t.buyTargets != null && t.buyTargets!.isNotEmpty) {
         for (int i = 0; i < t.buyTargets!.length; i++) {
-           lines.add('⬇ Alım ${i+2}: ${t.buyTargets![i]}');
+           lines.add('⬇ ${AppStrings.get(ref, 'buy')} ${i+2}: ${t.buyTargets![i]}');
         }
       }
       if (t.sellTargets != null && t.sellTargets!.isNotEmpty) {
         for (int i = 0; i < t.sellTargets!.length; i++) {
-           lines.add('⬆ Satış ${i+1}: ${t.sellTargets![i]}');
+           lines.add('⬆ ${AppStrings.get(ref, 'sell')} ${i+1}: ${t.sellTargets![i]}');
         }
       }
       if (lines.isEmpty) return const Text('-');
@@ -184,34 +181,16 @@ class _DailyTradeJournalScreenState extends ConsumerState<DailyTradeJournalScree
       
       if (imageBytes == null) return;
 
-      String timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
-      String fileName = '${exchange}_Journal_$timestamp.png';
+      final String timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
+      final String fileName = '${exchange}_Journal_$timestamp.png';
 
-      if (kIsWeb) {
-        final blob = html.Blob([imageBytes]);
-        final url = html.Url.createObjectUrlFromBlob(blob);
-        final anchor = html.AnchorElement(href: url)
-          ..setAttribute("download", fileName)
-          ..click();
-        html.Url.revokeObjectUrl(url);
-        
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((AppStrings.get(ref, 'export_success_png') ?? 'Kayıt Başarılı! PNG Dosyası indirildi.')), duration: const Duration(seconds: 5), backgroundColor: Colors.green));
-        }
-      } else {
-        Directory dir;
-        if (defaultTargetPlatform == TargetPlatform.android) {
-          dir = Directory('/storage/emulated/0/Download');
-        } else {
-          dir = await getApplicationDocumentsDirectory();
-        }
-        final filePath = '${dir.path}/$fileName';
-        final file = File(filePath);
-        await file.writeAsBytes(imageBytes);
-        
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((AppStrings.get(ref, 'export_success_png') ?? 'Kayıt Başarılı! PNG Dosyası: {path}').replaceAll('{path}', filePath)), duration: const Duration(seconds: 5), backgroundColor: Colors.green));
-        }
+      if (mounted) {
+        await exportPngBytes(
+          context: context,
+          ref: ref,
+          bytes: imageBytes,
+          fileName: fileName,
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -348,11 +327,11 @@ class _DailyTradeJournalScreenState extends ConsumerState<DailyTradeJournalScree
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _buildSpotFilterButton('Günlük'),
+                _buildSpotFilterButton('Günlük', AppStrings.get(ref, 'daily')),
                 const SizedBox(width: 8),
-                _buildSpotFilterButton('Aylık'),
+                _buildSpotFilterButton('Aylık', AppStrings.get(ref, 'monthly')),
                 const SizedBox(width: 8),
-                _buildSpotFilterButton('Yıllık'),
+                _buildSpotFilterButton('Yıllık', AppStrings.get(ref, 'yearly')),
               ]
             ),
           const SizedBox(height: 16),
@@ -415,7 +394,7 @@ class _DailyTradeJournalScreenState extends ConsumerState<DailyTradeJournalScree
     );
   }
 
-  Widget _buildSpotFilterButton(String filter) {
+  Widget _buildSpotFilterButton(String filter, String label) {
     bool isSelected = _spotFilter == filter;
     return Expanded(
       child: GestureDetector(
@@ -430,7 +409,7 @@ class _DailyTradeJournalScreenState extends ConsumerState<DailyTradeJournalScree
           alignment: Alignment.center,
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(filter, style: TextStyle(color: isSelected ? Colors.white : Colors.orangeAccent, fontWeight: FontWeight.bold)),
+            child: Text(label, style: TextStyle(color: isSelected ? Colors.white : Colors.orangeAccent, fontWeight: FontWeight.bold)),
           ),
         ),
       ),
